@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import api, { imgUrl, onImgError } from '../api';
+import api, { imgUrl, onImgError, BASE } from '../api';
 import { useApp } from '../context/AppContext';
 
 export default function Home() {
@@ -13,7 +13,7 @@ export default function Home() {
   useEffect(() => {
     api.get('/dishes')
       .then((r) => setDishes(r.data))
-      .catch(() => setError('Could not load menu. Is the backend running?'))
+      .catch((err) => setError(`Could not load menu from ${BASE}/api/dishes. Reason: ${err.message}`))
       .finally(() => setLoading(false));
   }, []);
 
