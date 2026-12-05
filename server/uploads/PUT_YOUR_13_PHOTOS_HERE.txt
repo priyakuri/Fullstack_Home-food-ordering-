@@ -1,0 +1,1 @@
+Put your 13 photos here, named dish1.jpg, dish2.jpg ... dish13.jpg (same order as the dishes in seed.js).
