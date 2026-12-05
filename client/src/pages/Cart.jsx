@@ -20,7 +20,7 @@ export default function Cart() {
       <h2>Your Cart</h2>
       {cart.map((i) => (
         <div className="cart-item" key={i._id}>
-          <img src={imgUrl(i.image)} alt={i.name} onError={onImgError} />
+          <img src={imgUrl(i)} alt={i.name} onError={onImgError} />
           <div className="grow">
             <h4>{i.name}</h4>
             <p className="muted">₹{i.price} each</p>

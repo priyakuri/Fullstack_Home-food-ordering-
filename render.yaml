@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: home-food-api
+    runtime: node
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: UPI_ID
+        sync: false
+      - key: DELIVERY_FEE
+        value: "30"
+      - key: FREE_DELIVERY_ABOVE
+        value: "300"

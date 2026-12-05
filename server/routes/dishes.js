@@ -1,29 +1,46 @@
 const router = require('express').Router();
-const fs = require('fs');
-const path = require('path');
 const Dish = require('../models/Dish');
 const { protect, adminOnly } = require('../middleware/auth');
 const upload = require('../middleware/upload');
+
+// run multer and turn upload errors (wrong type / too big) into a clean message
+const uploadImage = (req, res, next) =>
+  upload.single('image')(req, res, (err) => {
+    if (err) return res.status(400).json({ message: err.code === 'LIMIT_FILE_SIZE' ? 'Photo must be under 2 MB' : err.message });
+    next();
+  });
 
 router.get('/', async (req, res) => {
   const filter = req.query.all === 'true' ? {} : { available: true };
   res.json(await Dish.find(filter).sort({ createdAt: 1 }));
 });
 
-router.post('/', protect, adminOnly, upload.single('image'), async (req, res) => {
+// Public: photo stored in the database
+router.get('/:id/image', async (req, res) => {
+  try {
+    const dish = await Dish.findById(req.params.id).select('+imageData +imageType');
+    if (!dish || !dish.imageData) return res.status(404).send('No image');
+    res.set('Content-Type', dish.imageType || 'image/jpeg');
+    res.set('Cache-Control', 'public, max-age=86400');
+    res.send(dish.imageData);
+  } catch {
+    res.status(404).send('No image');
+  }
+});
+
+router.post('/', protect, adminOnly, uploadImage, async (req, res) => {
   try {
     const { name, description, price, category } = req.body;
-    const dish = await Dish.create({
-      name, description, price: Number(price), category: category || 'Main Course',
-      image: req.file ? req.file.filename : '',
-    });
-    res.status(201).json(dish);
+    const data = { name, description, price: Number(price), category: category || 'Main Course' };
+    if (req.file) Object.assign(data, { image: 'db', imageData: req.file.buffer, imageType: req.file.mimetype });
+    const dish = await Dish.create(data);
+    res.status(201).json(await Dish.findById(dish._id));
   } catch (err) {
     res.status(400).json({ message: err.message });
   }
 });
 
-router.put('/:id', protect, adminOnly, upload.single('image'), async (req, res) => {
+router.put('/:id', protect, adminOnly, uploadImage, async (req, res) => {
   try {
     const dish = await Dish.findById(req.params.id);
     if (!dish) return res.status(404).json({ message: 'Dish not found' });
@@ -33,12 +50,12 @@ router.put('/:id', protect, adminOnly, upload.single('image'), async (req, res) 
     if (price) dish.price = Number(price);
     if (category) dish.category = category;
     if (req.file) {
-      // remove old image only if it was uploaded from the admin panel
-      if (dish.image && /^\d{13}-/.test(dish.image)) fs.unlink(path.join(__dirname, '..', 'uploads', dish.image), () => {});
-      dish.image = req.file.filename;
+      dish.image = 'db';
+      dish.imageData = req.file.buffer;
+      dish.imageType = req.file.mimetype;
     }
     await dish.save();
-    res.json(dish);
+    res.json(await Dish.findById(dish._id));
   } catch (err) {
     res.status(400).json({ message: err.message });
   }
@@ -55,7 +72,6 @@ router.put('/:id/toggle', protect, adminOnly, async (req, res) => {
 router.delete('/:id', protect, adminOnly, async (req, res) => {
   const dish = await Dish.findByIdAndDelete(req.params.id);
   if (!dish) return res.status(404).json({ message: 'Dish not found' });
-  if (dish.image && /^\d{13}-/.test(dish.image)) fs.unlink(path.join(__dirname, '..', 'uploads', dish.image), () => {});
   res.json({ message: 'Dish deleted' });
 });
 

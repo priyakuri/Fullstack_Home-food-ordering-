@@ -110,7 +110,7 @@ export default function Admin() {
             <input placeholder="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
             <input type="number" placeholder="Price (₹)" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} required />
             <input placeholder="Category (e.g. Breakfast)" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
-            <label className="muted">{editId ? 'Change photo (leave empty to keep current photo)' : 'Dish photo'}</label>
+            <label className="muted">{editId ? 'Change photo (max 2 MB, leave empty to keep current photo)' : 'Dish photo (max 2 MB)'}</label>
             <input key={fileKey} type="file" accept="image/*" onChange={(e) => setImage(e.target.files[0])} />
             <div className="row" style={{ justifyContent: 'flex-start' }}>
               <button className="btn">{editId ? 'Save Changes' : 'Add Dish'}</button>
@@ -120,7 +120,7 @@ export default function Admin() {
 
           {dishes.map((d) => (
             <div className="cart-item" key={d._id}>
-              <img src={imgUrl(d.image)} alt={d.name} onError={onImgError} />
+              <img src={imgUrl(d)} alt={d.name} onError={onImgError} />
               <div className="grow">
                 <h4>{d.name} — ₹{d.price}</h4>
                 <p className="muted">{d.category} {!d.available && '(Hidden)'}</p>
